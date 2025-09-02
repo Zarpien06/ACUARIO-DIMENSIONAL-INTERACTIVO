@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ennycapez - Experiencia 3D Revolucionaria</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            overflow: hidden;
+            background: linear-gradient(135deg, #001122, #003366, #004488);
+            cursor: none;
+        }
+        
+        #container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+        
+        #custom-cursor {
+            position: fixed;
+            width: 20px;
+            height: 20px;
+            background: radial-gradient(circle, rgba(0,255,255,0.8), transparent);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 1000;
+            transition: transform 0.1s ease;
+            box-shadow: 0 0 20px rgba(0,255,255,0.6);
+        }
+        
+        .ui-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 100;
+        }
+        
+        .floating-card {
+            position: absolute;
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 20px;
+            padding: 20px;
+            color: white;
+            transform-style: preserve-3d;
+            transition: all 0.3s ease;
+            pointer-events: auto;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+        }
+        
+        .card-1 {
+            top: 10%;
+            left: 5%;
+            animation: float1 6s ease-in-out infinite;
+        }
+        
+        .card-2 {
+            top: 15%;
+            right: 5%;
+            animation: float2 8s ease-in-out infinite;
+        }
+        
+        .card-3 {
+            bottom: 10%;
+            left: 10%;
+            animation: float3 7s ease-in-out infinite;
+        }
+        
+        .logo {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 4rem;
+            font-weight: bold;
+            color: white;
+            text-shadow: 0 0 30px rgba(0,255,255,0.8);
+            animation: pulse 3s ease-in-out infinite;
+            z-index: 200;
+            pointer-events: none;
+        }
+        
+        @keyframes float1 {
+            0%, 100% { transform: translateY(0px) rotateX(0deg); }
+            50% { transform: translateY(-20px) rotateX(5deg); }
+        }
+        
+        @keyframes float2 {
+            0%, 100% { transform: translateY(0px) rotateX(0deg); }
+            50% { transform: translateY(-15px) rotateX(-3deg); }
+        }
+        
+        @keyframes float3 {
+            0%, 100% { transform: translateY(0px) rotateX(0deg); }
+            50% { transform: translateY(-25px) rotateX(8deg); }
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.05); }
+        }
+        
+        .floating-card:hover {
+            transform: scale(1.05) rotateY(5deg);
+            background: rgba(255,255,255,0.2);
+            box-shadow: 0 12px 40px rgba(0,255,255,0.3);
+        }
+        
+        .ripple {
+            position: absolute;
+            border: 2px solid rgba(0,255,255,0.6);
+            border-radius: 50%;
+            pointer-events: none;
+            animation: ripple-effect 1s ease-out;
+        }
+        
+        @keyframes ripple-effect {
+            0% {
+                transform: scale(0);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(4);
+                opacity: 0;
+            }
+        }
+        
+        .bubble {
+            position: absolute;
+            background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.4), rgba(0,200,255,0.1));
+            border-radius: 50%;
+            animation: bubble-rise linear infinite;
+            pointer-events: none;
+        }
+        
+        @keyframes bubble-rise {
+            0% {
+                transform: translateY(100vh) scale(0);
+                opacity: 0;
+            }
+            10% {
+                opacity: 1;
+            }
+            90% {
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-100px) scale(1);
+                opacity: 0;
+            }
+        }
+        
+        .particle {
+            position: absolute;
+            background: rgba(0,255,255,0.6);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="container">
+        <div id="custom-cursor"></div>
+        
+        <!-- Three.js Canvas se insertará aquí -->
+        
+        <div class="ui-overlay">
+            <div class="logo">ENNYCAPEZ</div>
+            
+            <div class="floating-card card-1">
+                <h3>🐠 Ecosistema Vivo</h3>
+                <p>Peces inteligentes que reaccionan a tu presencia en tiempo real</p>
+            </div>
+            
+            <div class="floating-card card-2">
+                <h3>🌊 Física Realista</h3>
+                <p>Simulación de agua con corrientes y movimiento natural</p>
+            </div>
+            
+            <div class="floating-card card-3">
+                <h3>✨ Interacción Mágica</h3>
+                <p>Cada movimiento crea ondas y efectos únicos</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Variables globales
+        let scene, camera, renderer, fish = [], bubbles = [], particles = [];
+        let mouseX = 0, mouseY = 0;
+        let time = 0;
+        
+        // Inicialización
+        function init() {
+            // Configuración de la escena
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setClearColor(0x000000, 0);
+            document.getElementById('container').insertBefore(renderer.domElement, document.querySelector('.ui-overlay'));
+            
+            camera.position.z = 5;
+            
+            // Iluminación ambiental
+            const ambientLight = new THREE.AmbientLight(0x404040, 0.6);
+            scene.add(ambientLight);
+            
+            const directionalLight = new THREE.DirectionalLight(0x00ffff, 0.8);
+            directionalLight.position.set(1, 1, 1);
+            scene.add(directionalLight);
+            
+            // Crear peces
+            createFish();
+            
+            // Crear burbujas iniciales
+            createBubbles();
+            
+            // Crear partículas de agua
+            createWaterParticles();
+            
+            // Iniciar animación
+            animate();
+        }
+        
+        function createFish() {
+            for (let i = 0; i < 8; i++) {
+                const fishGroup = new THREE.Group();
+                
+                // Cuerpo del pez
+                const bodyGeometry = new THREE.SphereGeometry(0.3, 8, 6);
+                const bodyMaterial = new THREE.MeshPhongMaterial({ 
+                    color: new THREE.Color().setHSL(Math.random(), 0.8, 0.6),
+                    transparent: true,
+                    opacity: 0.9
+                });
+                const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
+                fishGroup.add(body);
+                
+                // Cola del pez
+                const tailGeometry = new THREE.ConeGeometry(0.2, 0.5, 4);
+                const tailMaterial = new THREE.MeshPhongMaterial({ 
+                    color: bodyMaterial.color,
+                    transparent: true,
+                    opacity: 0.8
+                });
+                const tail = new THREE.Mesh(tailGeometry, tailMaterial);
+                tail.position.x = -0.4;
+                tail.rotation.z = Math.PI / 2;
+                fishGroup.add(tail);
+                
+                // Posición inicial aleatoria
+                fishGroup.position.set(
+                    (Math.random() - 0.5) * 10,
+                    (Math.random() - 0.5) * 6,
+                    (Math.random() - 0.5) * 4
+                );
+                
+                // Propiedades de movimiento
+                fishGroup.userData = {
+                    targetX: fishGroup.position.x,
+                    targetY: fishGroup.position.y,
+                    speed: 0.02 + Math.random() * 0.02,
+                    amplitude: 0.5 + Math.random() * 0.5,
+                    phase: Math.random() * Math.PI * 2
+                };
+                
+                fish.push(fishGroup);
+                scene.add(fishGroup);
+            }
+        }
+        
+        function createBubbles() {
+            for (let i = 0; i < 15; i++) {
+                const bubbleGeometry = new THREE.SphereGeometry(0.05 + Math.random() * 0.1, 8, 6);
+                const bubbleMaterial = new THREE.MeshPhongMaterial({ 
+                    color: 0x88ddff,
+                    transparent: true,
+                    opacity: 0.3,
+                    shininess: 100
+                });
+                const bubble = new THREE.Mesh(bubbleGeometry, bubbleMaterial);
+                
+                bubble.position.set(
+                    (Math.random() - 0.5) * 10,
+                    -3 - Math.random() * 2,
+                    (Math.random() - 0.5) * 4
+                );
+                
+                bubble.userData = {
+                    speed: 0.01 + Math.random() * 0.02,
+                    wobble: Math.random() * 0.1
+                };
+                
+                bubbles.push(bubble);
+                scene.add(bubble);
+            }
+        }
+        
+        function createWaterParticles() {
+            const particleGeometry = new THREE.BufferGeometry();
+            const particleCount = 200;
+            const positions = new Float32Array(particleCount * 3);
+            
+            for (let i = 0; i < particleCount * 3; i += 3) {
+                positions[i] = (Math.random() - 0.5) * 20;
+                positions[i + 1] = (Math.random() - 0.5) * 10;
+                positions[i + 2] = (Math.random() - 0.5) * 10;
+            }
+            
+            particleGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            
+            const particleMaterial = new THREE.PointsMaterial({
+                color: 0x00ffff,
+                size: 0.02,
+                transparent: true,
+                opacity: 0.6
+            });
+            
+            const particleSystem = new THREE.Points(particleGeometry, particleMaterial);
+            scene.add(particleSystem);
+            particles.push(particleSystem);
+        }
+        
+        function animate() {
+            requestAnimationFrame(animate);
+            time += 0.01;
+            
+            // Animar peces
+            fish.forEach((fishGroup, index) => {
+                const userData = fishGroup.userData;
+                
+                // Movimiento hacia el mouse (atracción suave)
+                const mouseWorldX = (mouseX / window.innerWidth) * 10 - 5;
+                const mouseWorldY = -(mouseY / window.innerHeight) * 6 + 3;
+                
+                userData.targetX += (mouseWorldX - userData.targetX) * 0.02;
+                userData.targetY += (mouseWorldY - userData.targetY) * 0.02;
+                
+                // Movimiento ondulatorio
+                fishGroup.position.x += (userData.targetX - fishGroup.position.x) * userData.speed;
+                fishGroup.position.y += (userData.targetY - fishGroup.position.y) * userData.speed;
+                fishGroup.position.y += Math.sin(time * 2 + userData.phase) * userData.amplitude * 0.01;
+                
+                // Rotación natural
+                fishGroup.rotation.y = Math.sin(time + index) * 0.3;
+                fishGroup.rotation.z = Math.sin(time * 1.5 + index) * 0.1;
+                
+                // Cola en movimiento
+                const tail = fishGroup.children[1];
+                if (tail) {
+                    tail.rotation.y = Math.sin(time * 4 + index) * 0.3;
+                }
+            });
+            
+            // Animar burbujas
+            bubbles.forEach((bubble, index) => {
+                bubble.position.y += bubble.userData.speed;
+                bubble.position.x += Math.sin(time + index) * bubble.userData.wobble * 0.1;
+                
+                if (bubble.position.y > 4) {
+                    bubble.position.y = -4;
+                    bubble.position.x = (Math.random() - 0.5) * 10;
+                }
+                
+                bubble.rotation.x += 0.01;
+                bubble.rotation.y += 0.02;
+            });
+            
+            // Animar partículas de agua
+            particles.forEach(particleSystem => {
+                const positions = particleSystem.geometry.attributes.position.array;
+                for (let i = 0; i < positions.length; i += 3) {
+                    positions[i + 1] += Math.sin(time + i * 0.1) * 0.005;
+                    positions[i] += Math.cos(time + i * 0.05) * 0.002;
+                }
+                particleSystem.geometry.attributes.position.needsUpdate = true;
+            });
+            
+            // Rotación suave de la cámara
+            camera.position.x = Math.sin(time * 0.2) * 0.5;
+            camera.position.y = Math.cos(time * 0.15) * 0.3;
+            camera.lookAt(0, 0, 0);
+            
+            renderer.render(scene, camera);
+        }
+        
+        // Event listeners
+        document.addEventListener('mousemove', (event) => {
+            mouseX = event.clientX;
+            mouseY = event.clientY;
+            
+            // Actualizar cursor personalizado
+            const cursor = document.getElementById('custom-cursor');
+            cursor.style.left = mouseX + 'px';
+            cursor.style.top = mouseY + 'px';
+            
+            // Crear efecto de ondas
+            createRipple(mouseX, mouseY);
+        });
+        
+        document.addEventListener('click', (event) => {
+            createNewFish(event.clientX, event.clientY);
+            createBubbleBurst(event.clientX, event.clientY);
+        });
+        
+        function createRipple(x, y) {
+            if (Math.random() > 0.9) { // Solo ocasionalmente para rendimiento
+                const ripple = document.createElement('div');
+                ripple.className = 'ripple';
+                ripple.style.left = (x - 25) + 'px';
+                ripple.style.top = (y - 25) + 'px';
+                ripple.style.width = '50px';
+                ripple.style.height = '50px';
+                document.body.appendChild(ripple);
+                
+                setTimeout(() => {
+                    document.body.removeChild(ripple);
+                }, 1000);
+            }
+        }
+        
+        function createNewFish(clickX, clickY) {
+            const fishGroup = new THREE.Group();
+            
+            // Cuerpo del pez
+            const bodyGeometry = new THREE.SphereGeometry(0.2, 8, 6);
+            const bodyMaterial = new THREE.MeshPhongMaterial({ 
+                color: new THREE.Color().setHSL(Math.random(), 0.9, 0.7),
+                transparent: true,
+                opacity: 0.9
+            });
+            const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
+            fishGroup.add(body);
+            
+            // Cola del pez
+            const tailGeometry = new THREE.ConeGeometry(0.15, 0.4, 4);
+            const tailMaterial = new THREE.MeshPhongMaterial({ 
+                color: bodyMaterial.color,
+                transparent: true,
+                opacity: 0.8
+            });
+            const tail = new THREE.Mesh(tailGeometry, tailMaterial);
+            tail.position.x = -0.3;
+            tail.rotation.z = Math.PI / 2;
+            fishGroup.add(tail);
+            
+            // Posición basada en el click
+            const worldX = (clickX / window.innerWidth) * 10 - 5;
+            const worldY = -(clickY / window.innerHeight) * 6 + 3;
+            
+            fishGroup.position.set(worldX, worldY, Math.random() * 2);
+            
+            fishGroup.userData = {
+                targetX: worldX,
+                targetY: worldY,
+                speed: 0.03 + Math.random() * 0.02,
+                amplitude: 0.3 + Math.random() * 0.4,
+                phase: Math.random() * Math.PI * 2,
+                lifetime: 0
+            };
+            
+            fish.push(fishGroup);
+            scene.add(fishGroup);
+            
+            // Eliminar pez después de un tiempo para mantener rendimiento
+            setTimeout(() => {
+                const index = fish.indexOf(fishGroup);
+                if (index > -1) {
+                    scene.remove(fishGroup);
+                    fish.splice(index, 1);
+                }
+            }, 10000);
+        }
+        
+        function createBubbleBurst(clickX, clickY) {
+            for (let i = 0; i < 5; i++) {
+                setTimeout(() => {
+                    const bubble = document.createElement('div');
+                    bubble.className = 'bubble';
+                    bubble.style.left = (clickX + (Math.random() - 0.5) * 100) + 'px';
+                    bubble.style.top = clickY + 'px';
+                    bubble.style.width = (10 + Math.random() * 20) + 'px';
+                    bubble.style.height = bubble.style.width;
+                    bubble.style.animationDuration = (3 + Math.random() * 2) + 's';
+                    document.body.appendChild(bubble);
+                    
+                    setTimeout(() => {
+                        if (document.body.contains(bubble)) {
+                            document.body.removeChild(bubble);
+                        }
+                    }, 5000);
+                }, i * 100);
+            }
+        }
+        
+        // Crear burbujas automáticas
+        setInterval(() => {
+            if (Math.random() > 0.7) {
+                const bubble = document.createElement('div');
+                bubble.className = 'bubble';
+                bubble.style.left = Math.random() * window.innerWidth + 'px';
+                bubble.style.top = window.innerHeight + 'px';
+                bubble.style.width = (8 + Math.random() * 15) + 'px';
+                bubble.style.height = bubble.style.width;
+                bubble.style.animationDuration = (4 + Math.random() * 3) + 's';
+                document.body.appendChild(bubble);
+                
+                setTimeout(() => {
+                    if (document.body.contains(bubble)) {
+                        document.body.removeChild(bubble);
+                    }
+                }, 7000);
+            }
+        }, 800);
+        
+        // Crear partículas en movimiento del mouse
+        document.addEventListener('mousemove', (event) => {
+            if (Math.random() > 0.8) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = event.clientX + 'px';
+                particle.style.top = event.clientY + 'px';
+                particle.style.width = (2 + Math.random() * 4) + 'px';
+                particle.style.height = particle.style.width;
+                particle.style.animation = 'bubble-rise 2s ease-out forwards';
+                document.body.appendChild(particle);
+                
+                setTimeout(() => {
+                    if (document.body.contains(particle)) {
+                        document.body.removeChild(particle);
+                    }
+                }, 2000);
+            }
+        });
+        
+        // Redimensionar ventana
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+        
+        // Efectos de teclado
+        document.addEventListener('keydown', (event) => {
+            if (event.code === 'Space') {
+                event.preventDefault();
+                // Crear explosión de peces
+                for (let i = 0; i < 5; i++) {
+                    setTimeout(() => {
+                        createNewFish(
+                            Math.random() * window.innerWidth,
+                            Math.random() * window.innerHeight
+                        );
+                    }, i * 200);
+                }
+            }
+        });
+        
+        // Inicializar cuando la página cargue
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>
